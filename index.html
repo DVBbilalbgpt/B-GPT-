@@ -14,6 +14,9 @@
 <title>B-GPT | DVB Digital Studios</title>
 <link rel="icon" type="image/png" sizes="192x192" href="favicon.png">
 <link rel="apple-touch-icon" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js"); }); }</script>
 <meta name="description" content="B-GPT: Bilal Erdoğan tarafından geliştirilen, DVB DİGİTAL STUDİOS tabanlı Türkiye'nin en hızlı ve en özel yapay zeka serisi.">
 <meta name="keywords" content="B-GPT, DVB DİGİTAL STUDİOS, Bilal Erdoğan Özel, yapay zeka, yerli ai, hızlı chatbot, yazılım, Konya teknoloji, DVB Bilal">
 <meta name="author" content="Bilal Erdoğan Özel">
@@ -185,24 +188,6 @@ html, body {
         <!-- Alt Mesaj Yazma Çubuğu -->
         <div class="chat-input-container">
             <div class="input-box">
-                
-<div style="position:relative;">
-  <button id="attachBtn" type="button"
-  style="background:transparent!important;color:white!important;border:0!important;font-size:27px;width:36px;height:36px;cursor:pointer;">+</button>
-
-  <div id="attachMenu" style="display:none;position:absolute;bottom:48px;left:0;background:#222;padding:12px;border-radius:14px;z-index:9999;width:150px;">
-    <button type="button" onclick="document.getElementById('bCamera').click()">📷 Kamera</button>
-    <button type="button" onclick="document.getElementById('bGallery').click()">🖼️ Fotoğraflar</button>
-    <button type="button" onclick="document.getElementById('bFiles').click()">📁 Dosyalar</button>
-  </div>
-</div>
-
-<input id="bCamera" type="file" accept="image/*" capture="environment" hidden>
-<input id="bGallery" type="file" accept="image/*" hidden>
-<input id="bFiles" type="file" hidden>
-                
-                <button id="attachBtn" type="button"
-style="background:transparent;border:0;border-radius:0;width:auto;height:auto;padding:0 10px;color:white;font-size:28px;line-height:1;cursor:pointer;box-shadow:none;">+</button>
                 <input type="text" id="user-message" placeholder="B-GPT'ye bir şey sor..." autocomplete="off">
                 <button onclick="bGPTGonder()">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
@@ -263,6 +248,7 @@ async function yaz(el, t) {
 }
 
 async function cevapAl() {
+  if (CONFIG.API_URL.indexOf("BURAYA") !== -1) return "Sunucu adresi eksik: CONFIG.API_URL alanına Cloudflare Worker adresini yaz.";
   const res = await fetch(CONFIG.API_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -306,7 +292,7 @@ window.addEventListener('load', () => {
   if (a) setTimeout(() => { a.style.opacity = '0'; setTimeout(() => a.remove(), 1000); }, 2600);
 });
 </script>
-    <script>
+<script>
 (function () {
   var EPOSTA = "bilalerdoganozel32@gmail.com";
   var GRI = '#888', MAVI = '#a8c7fa', KIRMIZI = '#f28b82';
@@ -348,7 +334,7 @@ window.addEventListener('load', () => {
     b.title = etiket;
     b.setAttribute('aria-label', etiket);
     b.innerHTML = ikon(ic);
-    b.style.cssText = 'background:none;border:0;color:#888;padding:6px;cursor:pointer;display:flex;align-items:center';
+    b.style.cssText = 'background:none;border:0;color:#888;padding:6px;cursor:pointer;display:flex;align-items:center;width:auto;height:auto;border-radius:6px';
     return b;
   }
 
@@ -444,186 +430,8 @@ window.addEventListener('load', () => {
     for (var i = 0; i < liste.length; i++) barEkle(liste[i]);
   }, 500);
 })();
-    </script>
-    
-<script>
-document.getElementById("attachBtn").onclick = function(e) {
-  e.stopPropagation();
-  const menu = document.getElementById("attachMenu");
-  menu.style.display =
-    menu.style.display === "block" ? "none" : "block";
-};
-
-document.addEventListener("click", function() {
-  document.getElementById("attachMenu").style.display = "none";
-});
 </script>
-    
-</body>
-    <script>
+<script>
 (function () {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var kutu = document.getElementById('user-message');
-  var cikti = document.getElementById('chat-output');
-  var kutuBox = document.querySelector('.input-box');
-  if (!SR || !kutu || !cikti || !kutuBox) return;
-  var gonderBtn = kutuBox.querySelector('button');
-  var GRI = '#c4c7c5', MAVI = '#a8c7fa', KIRMIZI = '#f28b82';
-
-  function ikon(ic) {
-    return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ic + '</svg>';
-  }
-  function dugme(ic, etiket) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.title = etiket;
-    b.setAttribute('aria-label', etiket);
-    b.innerHTML = ikon(ic);
-    b.style.cssText = 'background:none;border:0;color:' + GRI + ';width:36px;height:36px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-right:2px;flex:none';
-    return b;
-  }
-  var mik = dugme('<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>', 'Konuşarak yaz');
-  var dalga = dugme('<line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/>', 'Sesli sohbet');
-  kutuBox.insertBefore(mik, gonderBtn);
-  kutuBox.insertBefore(dalga, gonderBtn);
-
-  var durumEl = document.createElement('div');
-  durumEl.style.cssText = 'display:none;font-size:13px;color:' + MAVI + ';margin-bottom:8px;text-align:center';
-  kutuBox.parentNode.insertBefore(durumEl, kutuBox);
-  function durum(t) {
-    durumEl.textContent = t;
-    durumEl.style.display = t ? 'block' : 'none';
-  }
-
-  var aktif = null, rec = null, bekle = false, bos = 0, okumaNo = 0;
-
-  function olay(ad) {
-    try { if (window.clarity) window.clarity('event', ad); } catch (e) {}
-  }
-  function renk() {
-    mik.style.color = aktif === 'dikte' ? KIRMIZI : GRI;
-    dalga.style.color = aktif === 'sohbet' ? MAVI : GRI;
-  }
-
-  function sesiDurdur() {
-    okumaNo++;
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
-  }
-  function oku(metin, bitti) {
-    var s = window.speechSynthesis;
-    if (!s) { if (bitti) bitti(); return; }
-    s.cancel();
-    var no = ++okumaNo;
-    var temiz = String(metin || '').replace(/[*#`_~>]/g, '').replace(/^\s*🔑\s*/, '');
-    var p = temiz.match(/[^.!?\n]+[.!?]*/g) || [temiz];
-    var i = 0;
-    durum('Okuyor… (durdurmak için dalga simgesine dokun)');
-    function sonraki() {
-      if (no !== okumaNo) return;
-      if (i >= p.length) { if (bitti) bitti(); return; }
-      var parca = p[i++].trim();
-      if (!parca) { sonraki(); return; }
-      var u = new SpeechSynthesisUtterance(parca);
-      u.lang = 'tr-TR';
-      u.onend = sonraki;
-      u.onerror = function () { if (no === okumaNo && bitti) bitti(); };
-      s.speak(u);
-    }
-    sonraki();
-  }
-
-  function hepsiniDurdur() {
-    aktif = null;
-    bekle = false;
-    sesiDurdur();
-    if (rec) { try { rec.abort(); } catch (e) {} }
-    rec = null;
-    durum('');
-    renk();
-  }
-
-  function gonderGec(mod) {
-    if (typeof bGPTGonder !== 'function') return;
-    bGPTGonder();
-    if (mod === 'sohbet') {
-      if (typeof mesgul !== 'undefined' && mesgul) {
-        bekle = true;
-        durum('Cevap bekleniyor…');
-      } else {
-        aktif = null;
-        renk();
-        durum('');
-      }
-    } else {
-      durum('');
-    }
-  }
-
-  function dinle(mod) {
-    aktif = mod;
-    renk();
-    kutu.value = '';
-    var buRec = new SR();
-    rec = buRec;
-    buRec.lang = 'tr-TR';
-    buRec.interimResults = true;
-    buRec.continuous = false;
-    buRec.maxAlternatives = 1;
-    var hata = '';
-    buRec.onstart = function () { durum('Dinliyorum…'); };
-    buRec.onresult = function (e) {
-      var t = '';
-      for (var i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript;
-      kutu.value = t;
-    };
-    buRec.onerror = function (e) { hata = e.error || 'hata'; };
-    buRec.onend = function () {
-      if (rec !== buRec) return;
-      if (!aktif) { renk(); return; }
-      if (hata === 'not-allowed' || hata === 'service-not-allowed') {
-        durum('Mikrofon izni verilmedi. Tarayıcı ayarlarından izin ver.');
-        aktif = null; renk(); return;
-      }
-      var metin = (kutu.value || '').trim();
-      if (metin && hata !== 'aborted') {
-        bos = 0;
-        var m = aktif;
-        if (m === 'dikte') { aktif = null; }
-        renk();
-        gonderGec(m);
-        return;
-      }
-      if (aktif === 'sohbet' && bos < 2) { bos++; dinle('sohbet'); return; }
-      durum('Ses algılanamadı. Tekrar dene.');
-      aktif = null; renk();
-    };
-    try { buRec.start(); } catch (e) { durum('Mikrofon başlatılamadı.'); aktif = null; renk(); }
-  }
-
-  mik.addEventListener('click', function () {
-    if (aktif === 'dikte') { hepsiniDurdur(); return; }
-    hepsiniDurdur();
-    olay('sesle_yazma');
-    dinle('dikte');
-  });
-  dalga.addEventListener('click', function () {
-    if (aktif === 'sohbet') { hepsiniDurdur(); return; }
-    hepsiniDurdur();
-    bos = 0;
-    olay('sesli_sohbet');
-    dinle('sohbet');
-  });
-
-  setInterval(function () {
-    if (!bekle) return;
-    if (typeof mesgul !== 'undefined' && mesgul) return;
-    bekle = false;
-    var liste = cikti.querySelectorAll('.ai-msg');
-    var metin = liste.length ? liste[liste.length - 1].textContent : '';
-    oku(metin, function () {
-      if (aktif === 'sohbet') { bos = 0; dinle('sohbet'); }
-    });
-  }, 300);
-})();
-    </script>
-</html>
+  var kutu = document.
