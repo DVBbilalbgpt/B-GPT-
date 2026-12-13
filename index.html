@@ -434,6 +434,325 @@ window.addEventListener('load', () => {
 </body>
     <script>
 (function () {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var kutuBox = document.querySelector('.input-box');
+  var cikti = document.getElementById('chat-output');
+  if (!SR || !kutuBox || !cikti) return;
+  if (typeof ekle !== 'function' || typeof sohbet === 'undefined' || typeof CONFIG === 'undefined') return;
+  if (window.__canliSes) return;
+  window.__canliSes = true;
+
+  var st = document.createElement('style');
+  st.textContent =
+    '#canli-ses{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10000;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#0d1b3a 0%,#000 72%);color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}' +
+    '#canli-ses.acik{display:flex}' +
+    '#canli-orb{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#e8f0ff 0%,#8fb4ff 35%,#3566d6 70%,#12285e 100%);box-shadow:0 0 60px rgba(120,160,255,.55);cursor:pointer}' +
+    '#canli-ses.dinle #canli-orb{animation:cbPulse 1.6s ease-in-out infinite}' +
+    '#canli-ses.dusun #canli-orb{animation:cbThink 1.1s ease-in-out infinite}' +
+    '#canli-ses.konus #canli-orb{animation:cbTalk .9s ease-in-out infinite}' +
+    '@keyframes cbPulse{0%,100%{transform:scale(1);box-shadow:0 0 50px rgba(120,160,255,.45)}50%{transform:scale(1.1);box-shadow:0 0 90px rgba(120,160,255,.8)}}' +
+    '@keyframes cbThink{0%,100%{opacity:.5;transform:scale(.93)}50%{opacity:1;transform:scale(1)}}' +
+    '@keyframes cbTalk{0%{transform:scale(1)}20%{transform:scale(1.14)}40%{transform:scale(.96)}60%{transform:scale(1.1)}80%{transform:scale(.98)}100%{transform:scale(1)}}' +
+    '#canli-durum{font-size:18px;margin:32px 0 10px}' +
+    '#canli-yazi{font-size:15px;color:#9aa0a6;max-width:520px;min-height:64px;line-height:1.5}' +
+    '#canli-kapat{position:absolute;bottom:44px;left:50%;margin-left:-28px;width:56px;height:56px;border-radius:50%;border:1px solid #444746;background:#1e1f20;color:#e3e3e3;cursor:pointer;display:flex;align-items:center;justify-content:center}';
+  (document.head || document.body).appendChild(st);
+
+  var ov = document.createElement('div');
+  ov.id = 'canli-ses';
+  var orb = document.createElement('div');
+  orb.id = 'canli-orb';
+  var durumEl = document.createElement('div');
+  durumEl.id = 'canli-durum';
+  var yaziEl = document.createElement('div');
+  yaziEl.id = 'canli-yazi';
+  var kapatBtn = document.createElement('button');
+  kapatBtn.id = 'canli-kapat';
+  kapatBtn.type = 'button';
+  kapatBtn.setAttribute('aria-label', 'Sesli sohbeti kapat');
+  kapatBtn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+  ov.appendChild(orb);
+  ov.appendChild(durumEl);
+  ov.appendChild(yaziEl);
+  ov.appendChild(kapatBtn);
+  document.body.appendChild(ov);
+  ov.setAttribute('data-clarity-mask', 'True');
+
+  var acik = false, rec = null, abort = null, bosSay = 0, wake = null;
+  var kuyruk = [], konusuyor = false, okuNo = 0;
+  var tam = '', cb = '', akisBitti = true, botEl = null;
+
+  function sinif(s) { ov.className = acik ? ('acik ' + s) : ''; }
+  function durum(t) { durumEl.textContent = t; }
+  function yazi(t) { yaziEl.textContent = t; }
+  function olay(ad) { try { if (window.clarity) window.clarity('event', ad); } catch (e) {} }
+
+  function wakeIste() {
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wake = l; }).catch(function () {}); } catch (e) {}
+  }
+  function wakeBirak() {
+    try { if (wake) { wake.release(); wake = null; } } catch (e) {}
+  }
+
+  /* --- konuşmayı sırayla seslendir --- */
+  function sirala(c) {
+    var t = String(c || '').replace(/[*#`_~>|]/g, '').replace(/\s+/g, ' ').trim();
+    if (!t) return;
+    kuyruk.push(t);
+    oynat();
+  }
+  function oynat() {
+    if (konusuyor || !acik) return;
+    var s = window.speechSynthesis;
+    if (!kuyruk.length) { bittiKontrol(); return; }
+    var c = kuyruk.shift();
+    if (!s) { yazi(c); oynat(); return; }
+    var no = okuNo;
+    konusuyor = true;
+    sinif('konus');
+    durum('Konuşuyorum… (sözünü kesmek için daireye dokun)');
+    yazi(c);
+    var u = new SpeechSynthesisUtterance(c);
+    u.lang = 'tr-TR';
+    var sonra = function () {
+      if (no !== okuNo) return;
+      konusuyor = false;
+      oynat();
+    };
+    u.onend = sonra;
+    u.onerror = sonra;
+    s.speak(u);
+  }
+  function bittiKontrol() {
+    if (acik && akisBitti && !konusuyor && kuyruk.length === 0) dinle();
+  }
+  function cumleCikar(son) {
+    var m;
+    while (true) {
+      m = /^([\s\S]*?[.!?…]+["')\]]*)\s+/.exec(cb) || /^([^\n]*?)\n+/.exec(cb);
+      if (!m) break;
+      cb = cb.slice(m[0].length);
+      sirala(m[1]);
+    }
+    if (cb.length > 240) {
+      var k = cb.lastIndexOf(' ', 240);
+      if (k < 40) k = 240;
+      sirala(cb.slice(0, k));
+      cb = cb.slice(k);
+    }
+    if (son && cb.trim()) { sirala(cb); cb = ''; }
+  }
+
+  /* --- cevap akışı --- */
+  function metinEkle(t) {
+    if (!t) return;
+    tam += t;
+    cb += t;
+    if (botEl) botEl.textContent = tam;
+    cikti.scrollTop = cikti.scrollHeight;
+    cumleCikar(false);
+  }
+  function satirIsle(satir) {
+    satir = satir.trim();
+    if (satir.indexOf('data:') !== 0) return;
+    var j = satir.slice(5).trim();
+    if (!j || j === '[DONE]') return;
+    try {
+      var d = JSON.parse(j);
+      var ps = d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts;
+      if (ps) for (var i = 0; i < ps.length; i++) if (ps[i].text) metinEkle(ps[i].text);
+    } catch (e) {}
+  }
+  function akisOku(res) {
+    var ct = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
+    if (ct.indexOf('text/event-stream') === -1 || !res.body || !res.body.getReader) {
+      return res.json().then(function (d) {
+        var ps = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts;
+        if (ps) for (var i = 0; i < ps.length; i++) if (ps[i].text) metinEkle(ps[i].text);
+      });
+    }
+    var rd = res.body.getReader();
+    var dec = new TextDecoder('utf-8');
+    var tampon = '';
+    function adim() {
+      return rd.read().then(function (s) {
+        if (s.done) { if (tampon.trim()) satirIsle(tampon); return; }
+        tampon += dec.decode(s.value, { stream: true });
+        var p = tampon.split('\n');
+        tampon = p.pop();
+        for (var i = 0; i < p.length; i++) satirIsle(p[i]);
+        return adim();
+      });
+    }
+    return adim();
+  }
+  function bitir() {
+    akisBitti = true;
+    cumleCikar(true);
+    if (!tam.trim()) { tam = 'Cevap alınamadı.'; if (botEl) botEl.textContent = tam; sirala(tam); }
+    sohbet.push({ role: 'model', text: tam });
+    mesgul = false;
+    botEl = null;
+    abort = null;
+    bittiKontrol();
+  }
+  function hataGoster(e) {
+    var m = 'Bir sorun oldu: ' + (e && e.message ? e.message : 'bağlantı kurulamadı');
+    if (botEl) botEl.textContent = m;
+    sohbet.push({ role: 'model', text: m });
+    mesgul = false;
+    botEl = null;
+    abort = null;
+    akisBitti = true;
+    sirala('Bir sorun oldu, tekrar dener misin?');
+  }
+
+  function gonder(metin) {
+    if (!acik) return;
+    if (typeof mesgul !== 'undefined' && mesgul) { setTimeout(function () { gonder(metin); }, 300); return; }
+    mesgul = true;
+    var hos = document.getElementById('welcome-box');
+    if (hos) hos.remove();
+    ekle(metin, 'user-msg');
+    sohbet.push({ role: 'user', text: metin });
+    botEl = ekle('', 'ai-msg');
+    tam = ''; cb = ''; akisBitti = false; kuyruk = [];
+    sinif('dusun');
+    durum('Düşünüyorum…');
+    yazi(metin);
+    var kt = new AbortController();
+    abort = kt;
+    fetch(CONFIG.API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'stream',
+        contents: sohbet.slice(-20).map(function (m) { return { role: m.role, parts: [{ text: m.text }] }; })
+      }),
+      signal: kt.signal
+    }).then(function (res) {
+      if (!res.ok) throw new Error('Sunucu hatası (' + res.status + ')');
+      return akisOku(res);
+    }).then(function () {
+      if (abort === kt) bitir();
+    }).catch(function (e) {
+      if (e && e.name === 'AbortError') return;
+      hataGoster(e);
+    });
+  }
+
+  /* --- dinleme --- */
+  function dinle() {
+    if (!acik) return;
+    sinif('dinle');
+    durum('Dinliyorum…');
+    yazi('');
+    var r = new SR();
+    rec = r;
+    r.lang = 'tr-TR';
+    r.interimResults = true;
+    r.continuous = false;
+    r.maxAlternatives = 1;
+    var metin = '', hata = '';
+    r.onresult = function (e) {
+      var t = '';
+      for (var i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript;
+      metin = t;
+      yazi(t);
+    };
+    r.onerror = function (e) { hata = e.error || 'hata'; };
+    r.onend = function () {
+      if (rec !== r || !acik) return;
+      if (hata === 'not-allowed' || hata === 'service-not-allowed') {
+        sinif('');
+        durum('Mikrofon izni verilmedi.');
+        yazi('Tarayıcı ayarlarından mikrofona izin ver, sonra daireye dokun.');
+        return;
+      }
+      metin = metin.trim();
+      if (metin && hata !== 'aborted') { bosSay = 0; olay('canli_ses_mesaj'); gonder(metin); return; }
+      bosSay++;
+      if (bosSay >= 3) {
+        sinif('');
+        durum('Ses duymadım.');
+        yazi('Tekrar başlamak için daireye dokun.');
+        return;
+      }
+      dinle();
+    };
+    try { r.start(); } catch (e) { sinif(''); durum('Mikrofon başlatılamadı.'); }
+  }
+
+  function sesiKes() {
+    okuNo++;
+    kuyruk = [];
+    konusuyor = false;
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  }
+  function sozKes() {
+    if (abort) { try { abort.abort(); } catch (e) {} abort = null; }
+    sesiKes();
+    if (!akisBitti) {
+      akisBitti = true;
+      sohbet.push({ role: 'model', text: tam || '...' });
+      mesgul = false;
+      botEl = null;
+    }
+    dinle();
+  }
+
+  function ac() {
+    acik = true;
+    bosSay = 0;
+    wakeIste();
+    olay('canli_ses_acildi');
+    dinle();
+  }
+  function kapat() {
+    var oncekiAcik = acik;
+    acik = false;
+    if (rec) { var r = rec; rec = null; try { r.abort(); } catch (e) {} }
+    if (abort) { try { abort.abort(); } catch (e) {} abort = null; }
+    sesiKes();
+    if (!akisBitti) {
+      akisBitti = true;
+      if (oncekiAcik) sohbet.push({ role: 'model', text: tam || '...' });
+      mesgul = false;
+      botEl = null;
+    }
+    sinif('');
+    wakeBirak();
+  }
+
+  orb.addEventListener('click', function () {
+    if (!acik) return;
+    if (konusuyor || !akisBitti) { sozKes(); return; }
+    if (rec) { try { var r = rec; rec = null; r.abort(); } catch (e) {} }
+    bosSay = 0;
+    dinle();
+  });
+  kapatBtn.addEventListener('click', kapat);
+
+  /* --- girişteki düğme --- */
+  var dalga = kutuBox.querySelector('button[title="Sesli sohbet"]');
+  if (dalga) {
+    var yeni = dalga.cloneNode(true);
+    dalga.parentNode.replaceChild(yeni, dalga);
+    dalga = yeni;
+  } else {
+    dalga = document.createElement('button');
+    dalga.type = 'button';
+    dalga.title = 'Sesli sohbet';
+    dalga.setAttribute('aria-label', 'Sesli sohbet');
+    dalga.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>';
+    dalga.style.cssText = 'background:none;border:0;color:#c4c7c5;width:36px;height:36px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-right:2px;flex:none';
+    kutuBox.insertBefore(dalga, kutuBox.lastElementChild);
+  }
+  dalga.addEventListener('click', function () { if (!acik) ac(); });
+})();
+        </script>
+    <script>
+(function () {
   var kutu = document.getElementById('user-message');
   var cikti = document.getElementById('chat-output');
   var kutuBox = document.querySelector('.input-box');
