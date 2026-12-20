@@ -432,6 +432,16 @@ window.addEventListener('load', () => {
 })();
 </script>
 </body>
+    <style>
+.input-box{gap:2px;padding-left:10px;padding-right:10px}
+.input-box button[title="Ekle"]{order:1}
+.input-box #user-message{order:2;min-width:0;flex:1 1 auto}
+.input-box button[title="Konuşarak yaz"]{order:3}
+.input-box button[title="Sesli sohbet"]{order:4}
+.input-box button[onclick]{order:5}
+.input-box > button{flex:none}
+.input-box > button:nth-of-type(2){display:none !important}
+    </style>
     <script>
 (function () {
   var ISTEMCI = "407583038655-m2n1pcf8n4geged3c756b6saqr8fk56a.apps.googleusercontent.com";
