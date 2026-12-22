@@ -432,6 +432,162 @@ window.addEventListener('load', () => {
 })();
 </script>
 </body>
+    <script>
+(function () {
+  var kutu = document.getElementById('user-message');
+  var cikti = document.getElementById('chat-output');
+  var kutuBox = document.querySelector('.input-box');
+  if (!kutu || !cikti || !kutuBox || typeof window.bGPTGonder !== 'function') return;
+  if (window.__gorselSistemi) return;
+  window.__gorselSistemi = true;
+
+  var MAVI = '#a8c7fa', GRI = '#c4c7c5';
+  var gorselModu = false;
+  var eskiYer = kutu.placeholder;
+
+  var IC = '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/>';
+  var X = '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
+  function ikon(ic, boy) {
+    return '<svg width="' + boy + '" height="' + boy + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ic + '</svg>';
+  }
+
+  /* --- görsel modu rozeti --- */
+  var rozet = document.createElement('div');
+  rozet.style.cssText = 'display:none;align-items:center;gap:10px;width:100%;box-sizing:border-box;background:#1e1f20;border:1px solid #444746;border-radius:14px;padding:8px 12px;margin-bottom:10px;color:#e3e3e3;font-size:14px';
+  var rIc = document.createElement('span');
+  rIc.innerHTML = ikon(IC, 20);
+  rIc.style.cssText = 'color:' + MAVI + ';display:flex';
+  var rYazi = document.createElement('span');
+  rYazi.textContent = 'Görsel modu: ne çizmemi istersin?';
+  rYazi.style.cssText = 'flex:1';
+  var rKapat = document.createElement('button');
+  rKapat.type = 'button';
+  rKapat.setAttribute('aria-label', 'Görsel modunu kapat');
+  rKapat.innerHTML = ikon(X, 18);
+  rKapat.style.cssText = 'background:none;border:0;color:' + GRI + ';cursor:pointer;padding:4px;display:flex';
+  rozet.appendChild(rIc);
+  rozet.appendChild(rYazi);
+  rozet.appendChild(rKapat);
+  kutuBox.parentNode.insertBefore(rozet, kutuBox);
+
+  function modAc() {
+    gorselModu = true;
+    rozet.style.display = 'flex';
+    kutu.placeholder = 'Örn: gün batımında bir kale';
+    try { kutu.focus(); } catch (e) {}
+  }
+  function modKapat() {
+    gorselModu = false;
+    rozet.style.display = 'none';
+    kutu.placeholder = eskiYer;
+  }
+  rKapat.addEventListener('click', modKapat);
+
+  /* --- + menüsüne "Görsel oluştur" satırı ekle --- */
+  function menuBul() {
+    var ch = kutuBox.parentNode.children;
+    for (var i = 0; i < ch.length; i++) {
+      var e = ch[i];
+      if (e !== kutuBox && e.tagName === 'DIV' && /Kamera/.test(e.textContent || '') && /Dosyalar/.test(e.textContent || '')) return e;
+    }
+    return null;
+  }
+  var menu = menuBul();
+  var arti = kutuBox.querySelector('button[title="Ekle"]');
+  function menuKapat() {
+    if (menu) menu.style.display = 'none';
+    if (arti) arti.style.transform = 'none';
+  }
+  if (menu) {
+    var satir = document.createElement('button');
+    satir.type = 'button';
+    satir.innerHTML = ikon(IC, 22) + '<span style="margin-left:14px">Görsel oluştur</span>';
+    satir.style.cssText = 'display:flex;align-items:center;width:100%;background:none;border:0;color:#e3e3e3;font-size:15px;padding:12px 14px;border-radius:12px;cursor:pointer;text-align:left';
+    satir.addEventListener('click', function () { menuKapat(); modAc(); });
+    menu.appendChild(satir);
+  } else {
+    var tek = document.createElement('button');
+    tek.type = 'button';
+    tek.title = 'Görsel oluştur';
+    tek.setAttribute('aria-label', 'Görsel oluştur');
+    tek.innerHTML = ikon(IC, 20);
+    tek.style.cssText = 'background:none;border:0;color:' + GRI + ';width:36px;height:36px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-right:2px;flex:none';
+    tek.addEventListener('click', function () { if (gorselModu) modKapat(); else modAc(); });
+    kutuBox.insertBefore(tek, kutuBox.lastElementChild);
+  }
+
+  /* --- görsel isteği --- */
+  function gorselIstegi() {
+    var istem = (kutu.value || '').trim();
+    if (!istem) return;
+    if (typeof mesgul !== 'undefined' && mesgul) return;
+    mesgul = true;
+    var hos = document.getElementById('welcome-box');
+    if (hos) hos.remove();
+    ekle(istem, 'user-msg');
+    kutu.value = '';
+    sohbet.push({ role: 'user', text: '[Görsel isteği] ' + istem });
+    var bot = ekle('Görsel hazırlanıyor… (birkaç saniye sürebilir)', 'ai-msg');
+    modKapat();
+
+    fetch(CONFIG.API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'image', prompt: istem })
+    }).then(function (res) {
+      if (!res.ok) throw new Error('Sunucu hatası (' + res.status + ')');
+      return res.json();
+    }).then(function (d) {
+      var parts = (d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+      var im = null, txt = '';
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        var id = p.inlineData || p.inline_data;
+        if (id && id.data && !im) im = id;
+        else if (p.text) txt += p.text;
+      }
+      if (!im) {
+        bot.textContent = txt || 'Görsel üretilemedi. İsteği değiştirip tekrar dene.';
+        sohbet.push({ role: 'model', text: '[Görsel oluşturulamadı]' });
+        return;
+      }
+      var mime = im.mimeType || im.mime_type || 'image/png';
+      var src = 'data:' + mime + ';base64,' + im.data;
+      bot.textContent = '';
+      var img = document.createElement('img');
+      img.src = src;
+      img.alt = istem;
+      img.style.cssText = 'display:block;max-width:100%;border-radius:14px';
+      bot.appendChild(img);
+      var ind = document.createElement('a');
+      ind.href = src;
+      ind.download = 'b-gpt-gorsel.jpg';
+      ind.textContent = 'İndir';
+      ind.style.cssText = 'display:inline-block;margin-top:8px;color:' + MAVI + ';font-size:14px';
+      bot.appendChild(ind);
+      if (txt) {
+        var c = document.createElement('div');
+        c.textContent = txt;
+        c.style.cssText = 'margin-top:8px';
+        bot.appendChild(c);
+      }
+      sohbet.push({ role: 'model', text: '[Görsel oluşturuldu: ' + istem + ']' });
+    }).catch(function (e) {
+      bot.textContent = 'Görsel oluşturulamadı: ' + (e && e.message ? e.message : 'bilinmeyen hata');
+      sohbet.push({ role: 'model', text: '[Görsel oluşturulamadı]' });
+    }).then(function () {
+      mesgul = false;
+      cikti.scrollTop = cikti.scrollHeight;
+    });
+  }
+
+  var onceki = window.bGPTGonder;
+  window.bGPTGonder = function () {
+    if (gorselModu) { gorselIstegi(); return; }
+    return onceki.apply(this, arguments);
+  };
+})();
+    </script>
     <style>
 .input-box{gap:2px;padding-left:10px;padding-right:10px}
 .input-box button[title="Ekle"]{order:1}
