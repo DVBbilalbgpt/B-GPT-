@@ -435,6 +435,45 @@ window.addEventListener('load', () => {
     <script>
 (function () {
   var kutu = document.getElementById('user-message');
+  var kutuBox = document.querySelector('.input-box');
+  if (!kutu || !kutuBox || typeof window.bGPTGonder !== 'function') return;
+  if (window.__gorselOto) return;
+  window.__gorselOto = true;
+
+  var FIIL = '(?:çiz|çizsene|çizer\\s*misin|çizebilir\\s*misin|oluştur|oluştursana|oluşturur\\s*musun|oluşturabilir\\s*misin|üret|üretsene|üretir\\s*misin|yap|yapsana|yapar\\s*mısın|yapabilir\\s*misin|hazırla|hazırlar\\s*mısın|tasarla|tasarlar\\s*mısın)';
+  var NESNE = '(?:görsel|resim|resmi|fotoğraf|fotoğrafı|illüstrasyon|logo|logosu|poster|afiş|karikatür|çizim|manzara)';
+  var R1 = new RegExp('(^|[^\\p{L}])çiz(?:sene|er\\s*misin|ebilir\\s*misin)?(?![\\p{L}])', 'u');
+  var R2 = new RegExp('(^|[^\\p{L}])' + NESNE + '[\\p{L}]*\\s+(?:[\\p{L}]+\\s+){0,2}' + FIIL + '(?![\\p{L}])', 'u');
+
+  function gorselMi(t) {
+    if (!t || t.length > 400 || t.indexOf('```') !== -1) return false;
+    var k = t.toLocaleLowerCase('tr-TR');
+    return R1.test(k) || R2.test(k);
+  }
+  function satiriBul() {
+    var tum = kutuBox.parentNode.querySelectorAll('button');
+    for (var i = 0; i < tum.length; i++) {
+      var b = tum[i];
+      if (b.title === 'Görsel oluştur' || /Görsel oluştur/.test(b.textContent || '')) return b;
+    }
+    return null;
+  }
+
+  var onceki = window.bGPTGonder;
+  window.bGPTGonder = function () {
+    var m = (kutu.value || '').trim();
+    var modAcik = (kutu.placeholder || '').indexOf('Örn: gün batımında') === 0;
+    if (m && !modAcik && !(typeof mesgul !== 'undefined' && mesgul) && gorselMi(m)) {
+      var b = satiriBul();
+      if (b) b.click();
+    }
+    return onceki.apply(this, arguments);
+  };
+})();
+    </script>
+    <script>
+(function () {
+  var kutu = document.getElementById('user-message');
   var cikti = document.getElementById('chat-output');
   var kutuBox = document.querySelector('.input-box');
   if (!kutu || !cikti || !kutuBox || typeof window.bGPTGonder !== 'function') return;
