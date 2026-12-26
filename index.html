@@ -432,6 +432,58 @@ window.addEventListener('load', () => {
 })();
 </script>
 </body>
+    <!-- KOD BLOGU VE KOPYALA -->
+<style>
+.ai-msg:has(.kod-kutu){width:90%}
+.kod-kutu{background:#111214;border:1px solid #333;border-radius:12px;margin:8px 0;overflow:hidden;white-space:normal}
+.kod-bas{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#1e1f20;font-size:12px;color:#9aa0a6}
+.kod-bas button{background:none;border:0;color:#a8c7fa;cursor:pointer;font:inherit}
+.kod-bas button::before{content:attr(data-yazi)}
+.kod-kutu pre{margin:0;padding:12px;overflow-x:auto;white-space:pre;font:13px/1.5 monospace;color:#e3e3e3}
+</style>
+<script>
+(function () {
+  function kopyala(btn, metin) {
+    navigator.clipboard.writeText(metin).then(function () {
+      btn.dataset.yazi = 'Kopyalandı';
+    }).catch(function () {
+      btn.dataset.yazi = 'Kopyalanamadı';
+    }).then(function () {
+      setTimeout(function () { btn.dataset.yazi = 'Kopyala'; }, 1500);
+    });
+  }
+  function bicimle(el) {
+    var t = el.textContent;
+    if (el.querySelector('.kod-kutu') || t.indexOf('```') === -1) return;
+    var re = /```([^\n`]*)\n([\s\S]*?)```/g, m, son = 0, f = document.createDocumentFragment();
+    while ((m = re.exec(t))) {
+      f.appendChild(document.createTextNode(t.slice(son, m.index)));
+      var kutu = document.createElement('div'), bas = document.createElement('div'),
+          dil = document.createElement('span'), btn = document.createElement('button'),
+          pre = document.createElement('pre');
+      kutu.className = 'kod-kutu';
+      bas.className = 'kod-bas';
+      dil.textContent = m[1].trim() || 'kod';
+      btn.type = 'button';
+      btn.dataset.yazi = 'Kopyala';
+      btn.setAttribute('aria-label', 'Kodu kopyala');
+      btn.onclick = kopyala.bind(null, btn, m[2]);
+      pre.textContent = m[2];
+      bas.append(dil, btn);
+      kutu.append(bas, pre);
+      f.appendChild(kutu);
+      son = re.lastIndex;
+    }
+    if (!son) return;
+    f.appendChild(document.createTextNode(t.slice(son)));
+    el.replaceChildren(f);
+  }
+  setInterval(function () {
+    if (typeof mesgul !== 'undefined' && mesgul) return;
+    document.querySelectorAll('#chat-output .ai-msg').forEach(bicimle);
+  }, 500);
+})();
+</script>
     <script>
 (function () {
   var kutu = document.getElementById('user-message');
