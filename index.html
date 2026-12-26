@@ -432,6 +432,37 @@ window.addEventListener('load', () => {
 })();
 </script>
 </body>
+    <!-- DUZGUN YAZI BICIMI -->
+<script>
+(function () {
+  function bicimle(el) {
+    if (el.dataset.md) return;
+    if (el.textContent.indexOf('```') !== -1 && !el.querySelector('.kod-kutu')) return;
+    Array.from(el.childNodes).forEach(function (n) {
+      if (n.nodeType !== 3) return;
+      var t = n.textContent.replace(/^[ \t]*[*-] /gm, '• ');
+      var re = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|^#{1,4} (.+)$/gm, m, son = 0;
+      var f = document.createDocumentFragment();
+      while ((m = re.exec(t))) {
+        f.append(t.slice(son, m.index));
+        var e = document.createElement(m[2] ? 'code' : 'strong');
+        e.textContent = m[1] || m[2] || m[3];
+        if (m[2]) e.style.cssText = 'background:#2a2b2e;border-radius:4px;padding:1px 5px';
+        if (m[3]) e.style.fontSize = '1.15em';
+        f.append(e);
+        son = re.lastIndex;
+      }
+      f.append(t.slice(son));
+      n.replaceWith(f);
+    });
+    el.dataset.md = '1';
+  }
+  setInterval(function () {
+    if (typeof mesgul !== 'undefined' && mesgul) return;
+    document.querySelectorAll('#chat-output .ai-msg').forEach(bicimle);
+  }, 600);
+})();
+</script>
     <!-- DURDUR VE YENIDEN URET -->
 <script>
 (function () {
