@@ -432,6 +432,97 @@ window.addEventListener('load', () => {
 })();
 </script>
 </body>
+    <!-- DURDUR VE YENIDEN URET -->
+<script>
+(function () {
+  var kontrol = null, dur = false, calisiyor = false;
+  var alan = document.querySelector('.chat-input-container');
+  if (!alan) return;
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.style.cssText = 'display:none;margin:0 auto 8px;background:#1e1f20;color:#e3e3e3;border:1px solid #444746;border-radius:16px;padding:6px 14px;cursor:pointer;font:inherit;font-size:13px';
+  alan.insertBefore(btn, alan.firstChild);
+
+  var asilFetch = window.fetch;
+  window.fetch = function (adres, ayar) {
+    var g = null;
+    try { g = JSON.parse(ayar.body); } catch (e) {}
+    if (adres !== CONFIG.API_URL || !g || !g.contents || g.mode) return asilFetch.apply(this, arguments);
+    dur = false; calisiyor = true; kontrol = new AbortController();
+    return asilFetch.call(this, adres, Object.assign({}, ayar, { signal: kontrol.signal })).catch(function (e) {
+      if (!dur) { calisiyor = false; throw e; }
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Durduruldu.' }] } }] }));
+    });
+  };
+
+  window.yaz = async function (el, t) {
+    var adim = Math.max(1, Math.ceil(t.length / 180));
+    var kes = dur;
+    el.textContent = kes ? t : '';
+    for (var i = 0; !kes && i < t.length; i += adim) {
+      if (dur) {
+        setTimeout(function () { sohbet[sohbet.length - 1].text = el.textContent || 'Durduruldu.'; }, 0);
+        break;
+      }
+      el.textContent = t.slice(0, i + adim);
+      cikti.scrollTop = cikti.scrollHeight;
+      await new Promise(function (r) { setTimeout(r, 14); });
+    }
+    if (!dur) el.textContent = t;
+    calisiyor = false;
+  };
+
+  async function yenidenUret() {
+    if (mesgul || !sohbet.length || sohbet[sohbet.length - 1].role !== 'model') return;
+    mesgul = true;
+    sohbet.pop();
+    var eski = Array.from(cikti.querySelectorAll('.ai-msg')).pop();
+    if (eski) {
+      if (eski.getAttribute('data-aksiyon') && eski.nextElementSibling) eski.nextElementSibling.remove();
+      eski.remove();
+    }
+    var bot = ekle('Yazıyor…', 'ai-msg'), r;
+    try { r = await cevapAl(); } catch (e) { r = 'Bağlantı kurulamadı. Tekrar dene.'; }
+    await yaz(bot, r);
+    sohbet.push({ role: 'model', text: r });
+    mesgul = false;
+  }
+
+  function durdur() { dur = true; kontrol.abort(); }
+
+  var gonder = document.querySelector('.input-box button[onclick="bGPTGonder()"]');
+  var ok = gonder ? gonder.innerHTML : '', kareMi = false;
+  if (gonder) {
+    gonder.addEventListener('click', function (e) {
+      if (!calisiyor) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      gonder.onclickSakli = true;
+      durdur();
+    }, true);
+    var asilTik = gonder.onclick;
+    gonder.onclick = function (e) {
+      if (gonder.onclickSakli) { gonder.onclickSakli = false; return; }
+      if (asilTik) return asilTik.call(this, e);
+    };
+  }
+
+  btn.onclick = function () {
+    if (calisiyor) durdur(); else yenidenUret();
+  };
+
+  setInterval(function () {
+    var son = sohbet[sohbet.length - 1], once = sohbet[sohbet.length - 2];
+    var olur = !mesgul && son && son.role === 'model' && once && once.text.indexOf('[Görsel') !== 0;
+    btn.style.display = calisiyor || olur ? 'block' : 'none';
+    btn.textContent = calisiyor ? '■ Durdur' : '↻ Yeniden üret';
+    if (gonder && kareMi !== calisiyor) {
+      kareMi = calisiyor;
+      gonder.innerHTML = calisiyor ? '■' : ok;
+    }
+  }, 100);
+})();
+</script>
     <!-- KOD BLOGU VE KOPYALA -->
 <style>
 .ai-msg:has(.kod-kutu){width:90%}
