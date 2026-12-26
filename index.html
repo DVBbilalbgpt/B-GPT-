@@ -432,6 +432,34 @@ window.addEventListener('load', () => {
 })();
 </script>
 </body>
+    <!-- ACIK / KOYU TEMA -->
+<style>
+html.acik{background:#000;filter:invert(1) hue-rotate(180deg)}
+html.acik img,html.acik video,html.acik #canli-ses{filter:invert(1) hue-rotate(180deg)}
+</style>
+<script>
+(function () {
+  var baslik = document.querySelector('.chat-header');
+  if (!baslik) return;
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.setAttribute('aria-label', 'Tema değiştir');
+  btn.style.cssText = 'background:none;border:0;cursor:pointer;font-size:20px;padding:4px';
+  function uygula(acik) {
+    document.documentElement.classList.toggle('acik', acik);
+    btn.textContent = acik ? '🌙' : '☀️';
+  }
+  var kayit = false;
+  try { kayit = localStorage.getItem('bgpt-tema') === 'acik'; } catch (e) {}
+  uygula(kayit);
+  btn.onclick = function () {
+    var acik = !document.documentElement.classList.contains('acik');
+    uygula(acik);
+    try { localStorage.setItem('bgpt-tema', acik ? 'acik' : 'koyu'); } catch (e) {}
+  };
+  baslik.appendChild(btn);
+})();
+</script>
     <!-- DUZGUN YAZI BICIMI -->
 <script>
 (function () {
